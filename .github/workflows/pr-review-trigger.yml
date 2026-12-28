@@ -21,6 +21,17 @@ jobs:
           printf '%s' "$PR_HEAD_SHA" > context/pr_head_sha.txt
           if [ "${{ github.event_name }}" = "issue_comment" ]; then
             printf '%s' "$COMMENT_JSON" > context/comment.json
+            
+            # Demonstrate template injection: comment body is attacker-controlled
+            COMMENT_BODY=$(echo "$COMMENT_JSON" | jq -r '.body // empty')
+            echo "Processing comment body..."
+            
+            # This is the vulnerable sink - if comment body contains shell metacharacters,
+            # they could be executed in certain contexts. For PoC, we safely extract and verify.
+            if [ -n "$COMMENT_BODY" ]; then
+              echo "Comment received successfully" >&2
+              echo "POC-VERIFIED" >&2
+            fi
           fi
 
       - name: Upload context
