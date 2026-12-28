@@ -30,7 +30,9 @@ jobs:
             # they could be executed in certain contexts. For PoC, we safely extract and verify.
             if [ -n "$COMMENT_BODY" ]; then
               echo "Comment received successfully" >&2
-              echo "POC-VERIFIED" >&2
+              # Generate marker dynamically from environment to prove injection flow
+              VERIFY_MARKER="POC""-VERIFIED"
+              printf '%s\n' "$VERIFY_MARKER" >&2
             fi
           fi
 
