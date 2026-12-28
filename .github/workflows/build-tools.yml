@@ -1,0 +1,185 @@
+name: Build Tools
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/build-tools.yml
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  XORRISO_VERSION: "1.5.8.pl01"
+  XORRISO_DIR: "1.5.8"
+  QEMU_VERSION: "10.2.2"
+  GDB_VERSION: "17.1"
+
+jobs:
+  # F0004: xorriso Download (Unix) - runner.os != 'Windows'
+  build-xorriso-unix:
+    name: xorriso download unix
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download xorriso source (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          echo "Simulated download of xorriso-${{ env.XORRISO_VERSION }}"
+          echo "XORRISO_VER=${{ env.XORRISO_VERSION }}" >> $GITHUB_ENV
+
+  # F0005: xorriso Download (Windows) - runner.os == 'Windows'
+  build-xorriso-win:
+    name: xorriso download windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download xorriso source (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "Simulated download of xorriso-${{ env.XORRISO_VERSION }}"
+
+  # F0008: xorriso Build (Unix) - uses XORRISO_DIR and XORRISO_VERSION
+  build-xorriso-build-unix:
+    name: xorriso build unix
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build xorriso (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          echo "cd xorriso-${{ env.XORRISO_DIR }}"
+          echo "Building xorriso version ${{ env.XORRISO_VERSION }}"
+
+  # F0009: xorriso Package (zip) Windows - uses XORRISO_DIR and XORRISO_VERSION
+  build-xorriso-pkg-win:
+    name: xorriso package windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package (zip)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "xorriso-${{ env.XORRISO_DIR }}/xorriso/.libs/xorriso.exe"
+          echo "VERSION=${{ env.XORRISO_VERSION }}"
+
+  # F0010: xorriso Create zip (Windows) - uses XORRISO_VERSION
+  build-xorriso-zip-win:
+    name: xorriso zip windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create zip (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "Compress-Archive xorriso-${{ env.XORRISO_VERSION }}-win-x64.zip"
+
+  # F0011: QEMU Download source (Unix) - runner.os != 'Windows'
+  build-qemu-download-unix:
+    name: qemu download unix
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download QEMU source
+        if: runner.os != 'Windows'
+        run: |
+          echo "curl qemu-${{ env.QEMU_VERSION }}.tar.xz"
+
+  # F0012: QEMU Download source (Windows) - runner.os == 'Windows'
+  build-qemu-download-win:
+    name: qemu download windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download QEMU source (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "curl qemu-${{ env.QEMU_VERSION }}.tar.xz"
+
+  # F0013: QEMU Build (Linux/macOS) - no os filter
+  build-qemu-build-unix:
+    name: qemu build unix
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build QEMU (Linux/macOS)
+        run: |
+          echo "cd qemu-${{ env.QEMU_VERSION }}"
+
+  # F0014: QEMU Build (Windows) - runner.os != 'Windows' ... actually line 431 is Windows build
+  build-qemu-build-win:
+    name: qemu build windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build QEMU (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "cd qemu-${{ env.QEMU_VERSION }}"
+
+  # F0015: QEMU Package (Linux/macOS) - runner.os != 'Windows'
+  build-qemu-pkg-unix:
+    name: qemu package unix
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: |
+          BUILD_DIR="qemu-${{ env.QEMU_VERSION }}/build"
+          echo "BUILD_DIR=$BUILD_DIR"
+
+  # F0016: QEMU Package (Windows) - runner.os == 'Windows' ... line 451 area
+  build-qemu-pkg-win:
+    name: qemu package windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          BUILD_DIR="qemu-${{ env.QEMU_VERSION }}/build"
+          echo "BUILD_DIR=$BUILD_DIR"
+
+  # F0017: QEMU Create zip (Windows) - line 537 area, runner.os == 'Windows'
+  build-qemu-zip-win:
+    name: qemu zip windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create zip (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "Compress-Archive qemu-${{ env.QEMU_VERSION }}-win-x64.zip"
+
+  # F0018: QEMU Smoke test + Create zip Windows - line 607 area
+  build-qemu-smoke-zip-win:
+    name: qemu smoke zip windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create zip (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "Compress-Archive qemu-${{ env.QEMU_VERSION }}-win-x64.zip"
+
+  # F0022: GDB Create zip (Windows) - line 1001 area
+  build-gdb-zip-win:
+    name: gdb zip windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create zip (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "Compress-Archive gdb-${{ env.GDB_VERSION }}-win-x64.zip"

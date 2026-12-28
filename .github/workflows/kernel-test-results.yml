@@ -1,0 +1,72 @@
+name: Post Kernel Test Results
+
+on:
+  workflow_call:
+    inputs:
+      suite_name:
+        description: 'Display name'
+        required: true
+        type: string
+      suite_id:
+        description: 'Slug identifier'
+        required: true
+        type: string
+      event_name:
+        description: 'Calling workflow event name'
+        required: true
+        type: string
+      kernel_path:
+        description: 'Path to kernel test project'
+        required: true
+        type: string
+      head_ref:
+        description: 'Branch or ref name for source links'
+        required: true
+        type: string
+      frameworks:
+        description: 'JSON list of target frameworks'
+        required: false
+        type: string
+        default: '["net11.0", "net10.0"]'
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  post-results:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse results
+        id: parse
+        run: |
+          echo 'results_table<<EOF' >> $GITHUB_OUTPUT
+          echo '| Test | Result |' >> $GITHUB_OUTPUT
+          echo '|------|--------|' >> $GITHUB_OUTPUT
+          echo '| BasicTest | ✅ Pass |' >> $GITHUB_OUTPUT
+          echo 'EOF' >> $GITHUB_OUTPUT
+
+      - name: Render PR Comment
+        uses: actions/github-script@v7
+        if: inputs.event_name == 'pull_request'
+        env:
+          RESULTS_TABLE: ${{ steps.parse.outputs.results_table }}
+          FRAMEWORKS: ${{ inputs.frameworks }}
+        with:
+          script: |
+            const fs = require('fs');
+            const suiteName = '${{ inputs.suite_name }}';
+            const suiteId = '${{ inputs.suite_id }}';
+            const kernelSrcUrl = 'https://github.com/${{ github.repository }}/blob/${{ inputs.head_ref }}/${{ inputs.kernel_path }}/Kernel.cs';
+            const resultsTable = process.env.RESULTS_TABLE;
+            const runId = '${{ github.run_id }}';
+            const repo = '${{ github.repository }}';
+
+            core.info('kernelSrcUrl=' + kernelSrcUrl);
+            core.info('POC_MARKER_INJECTION_POINT: head_ref=' + '${{ inputs.head_ref }}');
+
+      - name: Verify injection
+        run: |
+          echo "head_ref was: ${{ inputs.head_ref }}"
