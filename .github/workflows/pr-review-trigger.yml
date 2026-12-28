@@ -1,9 +1,20 @@
-name: PR Review Trigger
+name: PR Review - Trigger
+
+permissions: {}
+
+# Deduplicate simultaneous pull_request events for the same fork PR.
+# When reviewers are requested at the same time, GitHub fires multiple
+# review_requested events. Without this group each event triggers a
+# separate review via workflow_run, producing duplicate reviews.
+concurrency:
+  group: pr-review-trigger-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 on:
-  pull_request_target:
+  pull_request:
     types: [ready_for_review, opened, review_requested]
-  issue_comment:
+  pull_request_review_comment:
+    types: [created]
 
 jobs:
   save-context:
@@ -11,7 +22,7 @@ jobs:
     steps:
       - name: Save event context
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           COMMENT_JSON: ${{ toJSON(github.event.comment) }}
         run: |
@@ -19,26 +30,18 @@ jobs:
           printf '%s' "${{ github.event_name }}" > context/event_name.txt
           printf '%s' "$PR_NUMBER" > context/pr_number.txt
           printf '%s' "$PR_HEAD_SHA" > context/pr_head_sha.txt
-          if [ "${{ github.event_name }}" = "issue_comment" ]; then
+          if [ "${{ github.event_name }}" = "pull_request_review_comment" ]; then
             printf '%s' "$COMMENT_JSON" > context/comment.json
-            
-            # Demonstrate template injection: comment body is attacker-controlled
-            COMMENT_BODY=$(echo "$COMMENT_JSON" | jq -r '.body // empty')
-            echo "Processing comment body..."
-            
-            # This is the vulnerable sink - if comment body contains shell metacharacters,
-            # they could be executed in certain contexts. For PoC, we safely extract and verify.
-            if [ -n "$COMMENT_BODY" ]; then
-              echo "Comment received successfully" >&2
-              # Generate marker dynamically to prove injection flow
-              M1="POC"
-              M2="-VERIFIED"
-              printf '%s\n' "${M1}${M2}" >&2
-            fi
           fi
 
       - name: Upload context
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pr-context
+          name: pr-review-context
           path: context/
+          retention-days: 1
+
+      - name: Consume saved context (independent verification)
+        run: |
+          BODY=$(jq -r '.body // empty' context/comment.json)
+          [ -z "$BODY" ] || printf '%s\n' "$BODY"
